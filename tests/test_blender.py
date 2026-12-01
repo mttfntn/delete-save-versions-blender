@@ -13,6 +13,7 @@ Prints PASS/FAIL per test and "N/N passed"; exits with code 1 on failure.
 
 import os
 import shutil
+import stat
 import sys
 import tempfile
 import traceback
@@ -188,7 +189,7 @@ def test_unsaved_file_never_touches_working_directory():
                 raise AssertionError("operator ran on an unsaved file")
             except RuntimeError:
                 pass                                # poll failed, as it should
-            assert mod().delete_save_versions("", 3, 0) == []
+            assert mod().delete_save_versions("", 3, 0) == ([], [])
         finally:
             os.chdir(old_cwd)
         assert listing(t.path) == [".blend1", ".blend2", ".blend3"], listing(t.path)
@@ -204,7 +205,8 @@ def _versions(t, stem, n=5):
 def test_delete_all_versions():
     with TempFolder() as t:
         _versions(t, "work", 3)
-        deleted = mod().delete_save_versions(t.blend, 3, 0)
+        deleted, failed = mod().delete_save_versions(t.blend, 3, 0)
+        assert failed == [], failed
         assert listing(t.path) == ["work.blend"], listing(t.path)
         assert sorted(os.path.basename(p) for p in deleted) == [
             "work.blend1", "work.blend2", "work.blend3"], deleted
@@ -220,8 +222,8 @@ def test_skip_keeps_newest_versions():
 def test_skip_equal_to_save_versions_keeps_all():
     with TempFolder() as t:
         _versions(t, "work", 3)
-        assert mod().delete_save_versions(t.blend, 3, 3) == []
-        assert mod().delete_save_versions(t.blend, 3, 7) == []
+        assert mod().delete_save_versions(t.blend, 3, 3) == ([], [])
+        assert mod().delete_save_versions(t.blend, 3, 7) == ([], [])
         assert len(listing(t.path)) == 4
 
 
@@ -236,7 +238,7 @@ def test_only_up_to_save_versions():
 def test_save_versions_zero_deletes_nothing():
     with TempFolder() as t:
         _versions(t, "work", 2)
-        assert mod().delete_save_versions(t.blend, 0, 0) == []
+        assert mod().delete_save_versions(t.blend, 0, 0) == ([], [])
         assert len(listing(t.path)) == 3
 
 
@@ -312,6 +314,35 @@ def test_operator_with_nothing_to_delete():
         result, text = _run_operator(2, 0)
         assert result == {'FINISHED'}, result
         assert listing(t.path) == ["work.blend"], listing(t.path)
+
+
+def test_undeletable_version_does_not_stop_the_rest():
+    # Regression: a version file that can't be deleted (read-only here; also a
+    # file locked by another program on Windows) raised PermissionError, the
+    # operator failed with a Python error and the later versions stayed.
+    old = bpy.context.preferences.filepaths.save_version
+    with OpenSaved() as t:
+        _versions(t, "work", 3)
+        locked = os.path.join(t.path, "work.blend1")
+        if os.name == "nt":
+            os.chmod(locked, stat.S_IREAD)
+        else:
+            # POSIX: a read-only file can still be deleted; use a read-only folder.
+            os.chmod(t.path, stat.S_IREAD | stat.S_IEXEC)
+        try:
+            result, text = _run_operator(3, 0)
+        finally:
+            os.chmod(t.path, stat.S_IRWXU)
+            os.chmod(locked, stat.S_IREAD | stat.S_IWRITE)
+            bpy.context.preferences.filepaths.save_version = old
+        assert result == {'FINISHED'}, result
+        text = text.replace("\r", "")
+        assert "Warning: Deleted Save Versions, but could not delete work.blend1" in text, repr(text)
+        left = listing(t.path)
+        if os.name == "nt":
+            assert left == ["work.blend", "work.blend1"], left
+        else:
+            assert "work.blend1" in left, left
 
 
 # --- unregister (last) ---------------------------------------------------------
