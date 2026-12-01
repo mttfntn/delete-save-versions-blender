@@ -1,0 +1,20 @@
+schema_version = "1.0.0"
+
+id = "delete_save_versions"
+version = "1.0.0"
+name = "Delete Save Versions"
+tagline = "Deletes the .blend1/.blend2... save versions of the current file"
+maintainer = "Matteo Fontana <matteofontana@mttfntn.com>"
+type = "add-on"
+
+website = "https://www.mttfntn.com"
+
+tags = ["System"]
+
+blender_version_min = "5.3.0"
+
+license = ["SPDX:GPL-3.0-or-later"]
+copyright = ["2026 Matteo Fontana"]
+
+[permissions]
+files = "Deletes old .blend save versions next to the current file"
