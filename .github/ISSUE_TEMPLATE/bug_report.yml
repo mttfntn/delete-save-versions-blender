@@ -1,0 +1,79 @@
+name: Bug report
+description: Something does not work as described in the README
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please check the [README](https://github.com/mttfntn/delete-save-versions-blender#readme) first (especially "Good to know"), and whether an issue for the same problem already exists.
+
+  - type: input
+    id: blender
+    attributes:
+      label: Blender version
+      description: Help › About Blender. Delete Save Versions supports Blender 5.3 only.
+      placeholder: "5.3.0"
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Delete Save Versions version
+      description: Shown in Edit › Preferences › Get Extensions › Delete Save Versions
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - macOS
+        - Linux
+    validations:
+      required: true
+
+  - type: textarea
+    id: settings
+    attributes:
+      label: Settings used
+      description: Save Versions (Preferences › Save & Load) and Skip Versions (Preferences › Add-ons › Delete Save Versions).
+      placeholder: |
+        Save Versions: 3
+        Skip Versions: 1
+    validations:
+      required: true
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: The files in the folder before and after you clicked the button (names only), and what you expected instead. Is the folder on a network drive, in a cloud-synced folder, or read-only?
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: What you did, in order, starting from a new file if possible.
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: media
+    attributes:
+      label: Screenshots
+      description: A screenshot of the folder before and after helps a lot.
+
+  - type: textarea
+    id: console
+    attributes:
+      label: Error messages
+      description: The message in Blender's status bar, messages in the system console (Window › Toggle System Console on Windows), or any Blender error.
+      render: shell
